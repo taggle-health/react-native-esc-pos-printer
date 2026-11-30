@@ -689,11 +689,12 @@ RCT_EXPORT_METHOD(disconnectBarcodeScanner:(RCTPromiseResolveBlock)resolve
 - (void)onScanData:(Epos2BarcodeScanner *)scannerObj scanData:(NSString *)scanData
 {
     if (!scanData) { return; }
+    NSString *scanDataCopy = [scanData copy];
     dispatch_async(dispatch_get_main_queue(), ^{
 #if RCT_NEW_ARCH_ENABLED
-        [self emitOnScanData:scanData];
+        [self emitOnScanData:scanDataCopy];
 #else
-        [self sendEventWithName:@"onScanData" body:@{@"data": scanData}];
+        [self sendEventWithName:@"onScanData" body:@{@"data": scanDataCopy}];
 #endif
     });
 }

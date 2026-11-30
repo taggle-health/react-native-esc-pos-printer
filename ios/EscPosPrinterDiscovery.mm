@@ -41,7 +41,9 @@ RCT_EXPORT_METHOD(startDiscovery:(NSDictionary *)params
                  reject:(RCTPromiseRejectBlock)reject)
 {
     Epos2FilterOption *filterOption = [self getFilterOptionsFromParams: params];
-    _printerList = [ [NSMutableArray alloc] init ];
+    @synchronized (self) {
+        _printerList = [ [NSMutableArray alloc] init ];
+    }
 
     int result = [Epos2Discovery start:filterOption delegate:self];
     if(result == EPOS2_SUCCESS) {
@@ -108,27 +110,38 @@ RCT_EXPORT_METHOD(pairBluetoothDevice: (NSString *) macAddress
 
 - (void) onDiscovery:(Epos2DeviceInfo *)deviceInfo
 {
-    NSString *target = [deviceInfo getTarget];
-    NSString *deviceName = [deviceInfo getDeviceName];
-    NSString *ipAddress = [deviceInfo getIpAddress];
-    NSString *macAddress = [deviceInfo getMacAddress];
-    NSString *bdAddress = [deviceInfo getBdAddress];
+    NSString *target = [deviceInfo getTarget] ?: @"";
+    NSString *deviceName = [deviceInfo getDeviceName] ?: @"";
+    NSString *ipAddress = [deviceInfo getIpAddress] ?: @"";
+    NSString *macAddress = [deviceInfo getMacAddress] ?: @"";
+    NSString *bdAddress = [deviceInfo getBdAddress] ?: @"";
     int deviceType = [deviceInfo getDeviceType];
 
-    [_printerList addObject:@{
-        @"target": target,
-        @"deviceName": deviceName,
-        @"ipAddress": ipAddress,
-        @"macAddress": macAddress,
-        @"bdAddress": bdAddress,
-        @"deviceType": @(deviceType)
-    }];
+    // Epos2Discovery reports devices on a background thread while the
+    // New Architecture AsyncEventEmitter converts the payload on the JS
+    // thread. Snapshot under a lock so JSI never iterates a mutating
+    // NSMutableArray.
+    NSArray *snapshot = nil;
+    @synchronized (self) {
+        if (_printerList == nil) {
+            _printerList = [[NSMutableArray alloc] init];
+        }
+        [_printerList addObject:@{
+            @"target": target,
+            @"deviceName": deviceName,
+            @"ipAddress": ipAddress,
+            @"macAddress": macAddress,
+            @"bdAddress": bdAddress,
+            @"deviceType": @(deviceType)
+        }];
+        snapshot = [_printerList copy];
+    }
 
     #if RCT_NEW_ARCH_ENABLED
 
-    [self emitOnDiscovery:_printerList];
+    [self emitOnDiscovery:snapshot];
     #else
-    [self sendEventWithName:@"onDiscovery" body:_printerList];
+    [self sendEventWithName:@"onDiscovery" body:snapshot];
     #endif
 }
 @end
