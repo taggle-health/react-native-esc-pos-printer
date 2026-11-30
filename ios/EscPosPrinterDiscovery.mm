@@ -11,6 +11,16 @@
 
 RCT_EXPORT_MODULE()
 
+- (dispatch_queue_t)methodQueue
+{
+    static dispatch_queue_t queue;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        queue = dispatch_queue_create("com.escposprinter.discoveryQueue", DISPATCH_QUEUE_SERIAL);
+    });
+    return queue;
+}
+
 - (NSDictionary *)constantsToExport
 {
  return [EposStringHelper getDiscoveryConstants];
@@ -46,6 +56,12 @@ RCT_EXPORT_METHOD(startDiscovery:(NSDictionary *)params
     }
 
     int result = [Epos2Discovery start:filterOption delegate:self];
+    if (result == EPOS2_ERR_ILLEGAL) {
+        // A JS reload can leave the prior native discovery session active if
+        // the auto-stop timer never ran stopDiscovery before teardown.
+        [Epos2Discovery stop];
+        result = [Epos2Discovery start:filterOption delegate:self];
+    }
     if(result == EPOS2_SUCCESS) {
        resolve(nil);
     } else {

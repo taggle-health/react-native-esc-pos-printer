@@ -153,6 +153,8 @@
 
 -(int) addTextFont:(int)font;
 
+-(void) shutdown;
+
 @end
 
 #endif /* ThePrinter_h */

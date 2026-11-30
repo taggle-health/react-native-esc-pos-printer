@@ -24,8 +24,14 @@ export function throwProcessedError({
     ? errorCode
     : PrinterErrorResult.ERR_FAILURE;
 
-  const message = messagesMapping[result];
-  const status = statusMapping[result];
+  const message =
+    messagesMapping[result] ??
+    messagesMapping[PrinterErrorResult.ERR_FAILURE] ??
+    `Printer error (code ${errorCode})`;
+  const status =
+    statusMapping[result] ??
+    statusMapping[PrinterErrorResult.ERR_FAILURE] ??
+    `ERR_${errorCode}`;
 
   throw new PrinterError({
     status: status,

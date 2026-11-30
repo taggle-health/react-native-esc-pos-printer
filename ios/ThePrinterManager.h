@@ -10,6 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)add:(ThePrinter*)obj;
 - (ThePrinter*)getObject:(NSString *) identifier;
 - (void)remove:(NSString *) identifier;
+- (NSArray<ThePrinter *> *)takeAll;
 - (void)removeAll;
 
 @end

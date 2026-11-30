@@ -29,10 +29,21 @@ static ThePrinterManager *sharedData_ = nil;
     return self;
 }
 
-- (void) removeAll{
+- (NSArray<ThePrinter *> *)takeAll {
     @synchronized (self) {
-        if (_objectDict == nil) return;
+        if (_objectDict == nil || _objectDict.count == 0) {
+            return @[];
+        }
+        NSArray<ThePrinter *> *all = [_objectDict.allValues copy];
         [_objectDict removeAllObjects];
+        return all;
+    }
+}
+
+- (void)removeAll {
+    NSArray<ThePrinter *> *all = [self takeAll];
+    for (ThePrinter *printer in all) {
+        [printer shutdown];
     }
 }
 
@@ -61,9 +72,12 @@ static ThePrinterManager *sharedData_ = nil;
 }
 
 - (void)remove:(NSString *) identifier {
+    ThePrinter *printer = nil;
     @synchronized (self) {
+        printer = _objectDict[identifier];
         _objectDict[identifier] = nil;
     }
+    [printer shutdown];
 }
 
 

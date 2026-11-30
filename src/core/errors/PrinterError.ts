@@ -7,6 +7,7 @@ export class PrinterError extends Error {
 
   constructor(params: { status: string; message: string; methodName: string }) {
     super(params.message);
+    this.timestamp = Date.now();
     Object.assign(this, params);
   }
 }

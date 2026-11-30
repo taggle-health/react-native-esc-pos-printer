@@ -11,14 +11,39 @@
 
 @end
 
+static dispatch_queue_t EscPosPrinterQueue(void)
+{
+    static dispatch_queue_t queue;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        queue = dispatch_queue_create("com.escposprinter.queue", DISPATCH_QUEUE_SERIAL);
+    });
+    return queue;
+}
+
 @implementation EscPosPrinter
 
 RCT_EXPORT_MODULE()
+- (dispatch_queue_t)methodQueue
+{
+    return EscPosPrinterQueue();
+}
+
 - (id)init {
     self = [super init];
     if (self) {
          objManager_ = [ThePrinterManager sharedManager];
-         [objManager_ removeAll];
+         // Detach any printers left behind by a JS reload synchronously, then
+         // tear them down on the serial printer queue so active TCP sessions
+         // disconnect before the reloaded bundle's first connect:.
+         NSArray<ThePrinter *> *stalePrinters = [objManager_ takeAll];
+         if (stalePrinters.count > 0) {
+             dispatch_async(EscPosPrinterQueue(), ^{
+                 for (ThePrinter *printer in stalePrinters) {
+                     [printer shutdown];
+                 }
+             });
+         }
     }
 
     return  self;

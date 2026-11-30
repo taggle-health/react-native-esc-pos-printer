@@ -95,13 +95,20 @@
 - (int) connect:(long)timeout {
     @synchronized (self) {
         if (epos2Printer_ == nil) {
-            return false;
+            return EPOS2_ERR_MEMORY;
         }
 
         int connectResult = EPOS2_SUCCESS;
 
         if (isConnected_) {
-            return connectResult;
+            Epos2PrinterStatusInfo *info = [epos2Printer_ getStatus];
+            if (info && info.connection == EPOS2_TRUE) {
+                return EPOS2_SUCCESS;
+            }
+            [self endTransaction];
+            [epos2Printer_ disconnect];
+            [epos2Printer_ clearCommandBuffer];
+            isConnected_ = false;
         }
 
         // set printer to connecting
@@ -555,6 +562,24 @@
 
         int result = [epos2Printer_ addTextFont: font];
         return result;
+    }
+}
+
+- (void)shutdown
+{
+    @synchronized (self) {
+        if (epos2Printer_ != nil) {
+            [self disconnect];
+            [epos2Printer_ setReceiveEventDelegate:nil];
+            epos2Printer_ = nil;
+        }
+        isConnected_ = false;
+        didBeginTransaction_ = false;
+        _Delegate = nil;
+        onPtrRecieveSuccessHandler_ = nil;
+        onPtrRecieveErrorHandler_ = nil;
+        onGetPrinterSettingSuccessHandler_ = nil;
+        onGetPrinterSettingErrorHandler_ = nil;
     }
 }
 
