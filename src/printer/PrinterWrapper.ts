@@ -1,5 +1,5 @@
 import { Image } from 'react-native';
-import type { EmitterSubscription } from 'react-native';
+import type { ScanDataSubscription } from '../specs';
 import {
   CommonOperationErrorMessageMapping,
   ConnectPrinterErrorMessageMapping,
@@ -41,7 +41,7 @@ export class PrinterWrapper {
   private target: string;
   private printerPaperWidth: number = null;
   public currentFontWidth: number = 1;
-  private scanDataSubscription?: EmitterSubscription;
+  private scanDataSubscription?: ScanDataSubscription;
 
   constructor(target: string) {
     this.target = target;

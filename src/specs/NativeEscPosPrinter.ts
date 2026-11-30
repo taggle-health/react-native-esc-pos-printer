@@ -1,5 +1,6 @@
 import type { TurboModule } from 'react-native';
 import { TurboModuleRegistry } from 'react-native';
+import type { EventEmitter } from 'react-native/Libraries/Types/CodegenTypes';
 
 export interface Spec extends TurboModule {
   getConstants: () => {
@@ -289,6 +290,9 @@ export interface Spec extends TurboModule {
   // Force reset / recover
   forceReset(target: string, timeout: number): Promise<void>;
   forceRecover(target: string, timeout: number): Promise<void>;
+
+  // Emits the raw barcode string read by the Epson scanner.
+  readonly onScanData: EventEmitter<string>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('EscPosPrinter');

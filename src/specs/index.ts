@@ -1,10 +1,4 @@
-import {
-  NativeModules,
-  NativeEventEmitter,
-  DeviceEventEmitter,
-  Platform,
-} from 'react-native';
-import type { EmitterSubscription } from 'react-native';
+import { NativeModules, NativeEventEmitter, Platform } from 'react-native';
 import type { Spec as NativeEscPosPrinterSpec } from './NativeEscPosPrinter';
 import type { Spec as NativeEscPosPrinterDiscoverySpec } from './NativeEscPosPrinterDiscovery';
 
@@ -14,18 +8,16 @@ const isTurboModuleEnabled =
 let EscPosPrinter: NativeEscPosPrinterSpec;
 let EscPosPrinterDiscovery: NativeEscPosPrinterDiscoverySpec;
 
-// Unified scanner event listener that works in both architectures.
-// In TurboModule/bridgeless mode we CANNOT call new NativeEventEmitter()
-// without a native module — it throws in RN 0.76+.
-// DeviceEventEmitter is a global bus that needs no module reference,
-// and sendEventWithName:body: on the iOS side routes to it correctly.
+export type ScanDataSubscription = { remove: () => void };
+
+// The TurboModule exposes scans as a codegen EventEmitter. The old
+// architecture still emits through RCTEventEmitter.
 const addScanDataListener = (
   handler: (event: { data: string }) => void
-): EmitterSubscription => {
+): ScanDataSubscription => {
   if (isTurboModuleEnabled) {
-    return DeviceEventEmitter.addListener('onScanData', handler);
+    return EscPosPrinter.onScanData((data: string) => handler({ data }));
   }
-  // Old arch: use NativeEventEmitter bound to the native module
   const emitter = new NativeEventEmitter(NativeModules.EscPosPrinter);
   return emitter.addListener('onScanData', handler);
 };

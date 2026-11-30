@@ -30,11 +30,12 @@ RCT_EXPORT_MODULE()
 {
     return std::make_shared<facebook::react::NativeEscPosPrinterSpecJSI>(params);
 }
-#endif
+#else
 
 - (NSArray<NSString *> *)supportedEvents {
     return @[@"onPrintSuccess", @"onPrintFailure", @"onGetPaperWidthSuccess", @"onGetPaperWidthFailure", @"onMonitorStatusUpdate", @"onScanData"];
 }
+#endif
 
 
 - (NSDictionary *)constantsToExport
@@ -689,7 +690,11 @@ RCT_EXPORT_METHOD(disconnectBarcodeScanner:(RCTPromiseResolveBlock)resolve
 {
     if (!scanData) { return; }
     dispatch_async(dispatch_get_main_queue(), ^{
+#if RCT_NEW_ARCH_ENABLED
+        [self emitOnScanData:scanData];
+#else
         [self sendEventWithName:@"onScanData" body:@{@"data": scanData}];
+#endif
     });
 }
 
